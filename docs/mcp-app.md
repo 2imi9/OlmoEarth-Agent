@@ -42,8 +42,9 @@ browser. Paste your Studio API key (in Studio: your profile, then API Keys) and 
 on this computer** ticked to keep the key in a file only you can read; untick it to sign in for this run only.
 
 **What it means.** The key goes from your browser to the app, never through Claude. A read-only key can check maps;
-saving an area or running a model needs a key that can write. No Studio account yet? Press **Request access** on the
-start card.
+saving an area or running a model needs a key that can write. Claude creates a project or runs a model only after
+you say yes in the chat, and it has to pass that yes to the tool, which sends nothing to Studio without it. No Studio
+account yet? Press **Request access** on the start card.
 
 **When it fails.** The page says why it refused a key, or that Studio could not be reached; nothing is saved then.
 The page works for 10 minutes; if it closes first, the card says "The sign-in page has closed. Open it again to sign
@@ -139,7 +140,10 @@ one box per part.
 check, picked class by class. To check another part, ask Claude to open the Check card again. **Details** holds the
 rule you used and the numbers behind the card. **Export the labels** writes your answers next to the sheet as a CSV
 file and a GeoJSON file (each square's outline, or its centre point where the map's grid cannot be read) and shows
-where they are, with **Copy path** for each file. It is refused once the sheet's answers changed after its result.
+where they are, with **Copy path** for each file. Beside them it hands over a short record of the result,
+`<sheet>_finding.md`: how often the map is wrong and its ranges, the design and its seed, the files it rests on and
+the tools' versions, with a fingerprint that shows if the record was changed. It holds no place. The export is refused
+once the sheet's answers changed after its result.
 
 **What it means.** The rate holds for that part only. Under it the card says what the map was compared with:
 "Compared with what you saw in the satellite pictures." (or "Compared with your answers."). That is a reading of

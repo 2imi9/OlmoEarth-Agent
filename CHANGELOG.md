@@ -10,6 +10,15 @@ See [Development](spec/Usage.md#development) for the convention.
 
 ## [Unreleased]
 
+### Added
+- Result card: "Export the labels" now also hands over `<sheet>_finding.md`, a short record of the result: how often the map is wrong and its ranges as the estimate gave them, the design and its seed, the files it rests on, the tools' versions, and a fingerprint (SHA-256) that shows if the record was changed. It holds file names and numbers, never a place.
+- Creating a Studio project or running a model now needs Claude to pass your yes to the tool (`user_confirmed`); without it the tool refuses and nothing is sent to Studio. This is on top of Claude asking you first.
+- Every tool now tells the MCP client what it does: whether it only reads, writes files on this computer, or writes to Studio, and whether calling it twice is the same as once. A client can then run the read-only tools without asking and show you the writes first.
+- A failed tool call now says what kind of failure it was (`code`, e.g. `STUDIO_BUSY`, `REFUSED`, `INVALID_ARGUMENTS`) and whether the same call may succeed if sent again (`retryable`). Only a read that met a busy Studio is retryable; a write that met a busy Studio may have been made, so it is not.
+- Each skill has a skill card (who owns it, what it does, its tools, whether it writes to Studio, its risks and what guards against them, the tests that cover it), served with the skill packages as `skill://<name>/skill-card.md` and `skill://<name>/SKILL.md`, so another MCP client can read them.
+- For maintainers: `contracts/mcp-tools-v1.json` lists every tool with its arguments and hints, and a test fails when the server's list differs (rerun with `OLMOEARTH_UPDATE_CONTRACTS=1` after an intended change) or when a skill, the soul or the MCP instructions name a tool that is gone. `skills/scenarios/` states the agent's rules on a run as data (which tools, in which order, with your yes, and what the answer must or must not say), each with a reference run that keeps them and broken runs that each break exactly one rule.
+- These follow the designs of NVIDIA's GeoNeMo toolkit (Apache-2.0); no code of it is copied.
+
 ## [1.5.4] - 2026-11-20
 
 ### Added

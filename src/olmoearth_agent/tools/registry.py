@@ -33,6 +33,13 @@ write; round r5-n B1), or the bridge's replay of either, brings its own hint
 instead (:func:`own_hint`), and any exception's ``contract`` keys are put
 beside the error. Arguments that did not decode as one JSON object
 (``__raw_arguments``) are refused before the handler runs.
+
+Every failed envelope also carries a ``code`` (one of :data:`FAILURE_CODES`)
+and ``retryable``: whether the very same call, sent again after a pause, may
+succeed. Only Studio being busy on a call whose repeat changes nothing
+(:mod:`~olmoearth_agent.tools.annotations`) is retryable; a refusal, a bad
+argument or a lost create is not. The shape follows NVIDIA GeoNeMo's MCP
+errors (``code``, ``message``, ``retryable``); ``error`` and ``hint`` stay.
 """
 
 from __future__ import annotations
@@ -47,10 +54,12 @@ import httpx
 
 from olmoearth_agent.llm.types import RAW_ARGUMENTS, ToolCall, ToolSpec
 from olmoearth_agent.studio.client import (
+    OUTCOME_UNKNOWN_HINT,
     StudioAccessError,
     StudioClient,
     StudioOutcomeUnknown,
 )
+from olmoearth_agent.tools.annotations import EFFECTS
 from olmoearth_agent.tools.validate import schema_summary, validate_arguments
 
 if TYPE_CHECKING:
@@ -196,6 +205,57 @@ Handler = Callable[[dict[str, Any], ToolContext], Awaitable[Any]]
 
 #: The output contract's keys a refusal may carry onto its failed envelope.
 _CONTRACT_KEYS = ("facts", "must_state", "forbidden_claims")
+
+
+#: What a failed envelope's ``code`` can say, and what each means.
+FAILURE_CODES: dict[str, str] = {
+    "UNKNOWN_TOOL": "no tool has that name",
+    "INVALID_ARGUMENTS": "the arguments do not match the tool's schema",
+    "REFUSED": "the tool checked the request and refused it (its error says why)",
+    "STUDIO_BUSY": "Studio timed out, dropped the connection, rate-limited or failed",
+    "STUDIO_ACCESS": "Studio refused the key",
+    "OUTCOME_UNKNOWN": "a create's answer was lost, so it may have been made",
+    "TOOL_ERROR": "the tool failed for another reason",
+}
+
+
+def failure_code(exc: BaseException, name: str) -> tuple[str, bool]:
+    """A handler's exception as a failed envelope's ``code`` and ``retryable``.
+
+    Retryable only when Studio itself failed (:func:`studio_busy`) on a tool
+    whose repeat changes nothing (its effect is idempotent): a busy create
+    may have been applied, so sending it again could make two.
+
+    Examples
+    --------
+    >>> failure_code(ValueError("budget 300 exceeds 173 windows"), "olmoearth_review_set")
+    ('TOOL_ERROR', False)
+    >>> failure_code(httpx.ReadTimeout(""), "olmoearth_load_context")
+    ('STUDIO_BUSY', True)
+    >>> failure_code(httpx.ReadTimeout(""), "olmoearth_create_project")
+    ('STUDIO_BUSY', False)
+    """
+    if isinstance(exc, StudioOutcomeUnknown):
+        return "OUTCOME_UNKNOWN", False
+    if isinstance(exc, StudioAccessError):
+        return "STUDIO_ACCESS", False
+    effect = EFFECTS.get(name)
+    idempotent = effect is not None and effect.idempotent
+    if getattr(type(exc), "replays_hint", False) is True:
+        # The bridge's replay keeps the class name and the recorded hint, not
+        # the class: the hint says which of the three it was.
+        hint = getattr(exc, "hint", None)
+        if hint == STUDIO_BUSY_HINT:
+            return "STUDIO_BUSY", idempotent
+        if hint == OUTCOME_UNKNOWN_HINT:
+            return "OUTCOME_UNKNOWN", False
+        if isinstance(hint, str) and hint:
+            return "STUDIO_ACCESS", False
+    if studio_busy(exc):
+        return "STUDIO_BUSY", idempotent
+    if isinstance(getattr(exc, "contract", None), dict):
+        return "REFUSED", False
+    return "TOOL_ERROR", False
 
 
 def own_hint(exc: BaseException) -> str | None:
@@ -404,6 +464,8 @@ class ToolRegistry:
             return {
                 "ok": False,
                 "error": f"unknown tool: {call.name!r}",
+                "code": "UNKNOWN_TOOL",
+                "retryable": False,
                 "available": self.names(),
                 "hint": "Call one of the available tools exactly by name.",
             }
@@ -439,6 +501,8 @@ class ToolRegistry:
             return {
                 "ok": False,
                 "error": f"invalid arguments for {call.name}: " + "; ".join(problems),
+                "code": "INVALID_ARGUMENTS",
+                "retryable": False,
                 "expected_arguments": schema_summary(tool.spec.parameters),
                 "hint": "Fix the named arguments to match "
                 "'expected_arguments' and call the tool again.",
@@ -446,9 +510,12 @@ class ToolRegistry:
         try:
             result = await tool.handler(call.arguments, ctx)
         except Exception as exc:  # noqa: BLE001 - surfaced to the model, not swallowed
+            code, retryable = failure_code(exc, call.name)
             failed: dict[str, Any] = {
                 "ok": False,
                 "error": error_text(exc),
+                "code": code,
+                "retryable": retryable,
                 "tool": call.name,
                 "hint": "The tool ran but failed. Check that referenced ids "
                 "exist (discover them with search/list tools) and that "

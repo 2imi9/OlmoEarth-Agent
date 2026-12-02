@@ -357,3 +357,126 @@ async def test_repeated_invalid_arguments_also_say_stop() -> None:
         )
         assert out["ok"] is False
         assert ("Stop retrying" in out["hint"]) is expected
+
+
+# ------------------------------------------------- failure codes (GeoNeMo shape)
+
+
+async def _fail_with(exc: BaseException, name: str) -> dict[str, Any]:
+    """The envelope of tool ``name`` whose handler raises ``exc``."""
+
+    async def boom(_args: dict[str, Any], _ctx: ToolContext) -> None:
+        raise exc
+
+    registry = ToolRegistry()
+    registry.register(RegisteredTool(spec=_spec(name), handler=boom))
+    return await registry.dispatch(
+        ToolCall(id="c1", name=name, arguments={}),
+        ctx=ToolContext(studio=None, state=None),  # type: ignore[arg-type]
+    )
+
+
+@pytest.mark.asyncio
+async def test_every_failed_envelope_names_a_code_and_whether_to_retry() -> None:
+    """Unknown tool, bad arguments, a refusal and a plain error: none is retryable."""
+    import httpx
+
+    from olmoearth_agent.tools.registry import FAILURE_CODES
+    from olmoearth_agent.tools.statistical_rules import refusal
+
+    registry = ToolRegistry()
+    unknown = await registry.dispatch(
+        ToolCall(id="c1", name="nope", arguments={}),
+        ctx=ToolContext(studio=None, state=None),  # type: ignore[arg-type]
+    )
+    assert (unknown["code"], unknown["retryable"]) == ("UNKNOWN_TOOL", False)
+
+    schema = {
+        "type": "object",
+        "properties": {"n": {"type": "integer"}},
+        "required": ["n"],
+    }
+
+    async def ok(_args: dict[str, Any], _ctx: ToolContext) -> int:
+        return 1
+
+    registry.register(
+        RegisteredTool(
+            spec=ToolSpec(name="t", description="t", parameters=schema), handler=ok
+        )
+    )
+    bad = await registry.dispatch(
+        ToolCall(id="c2", name="t", arguments={}),
+        ctx=ToolContext(studio=None, state=None),  # type: ignore[arg-type]
+    )
+    assert (bad["code"], bad["retryable"]) == ("INVALID_ARGUMENTS", False)
+
+    refused = await _fail_with(
+        refusal("budget 300 > 173 windows"), "olmoearth_review_set"
+    )
+    assert (refused["code"], refused["retryable"]) == ("REFUSED", False)
+    plain = await _fail_with(ValueError("bad input"), "olmoearth_review_set")
+    assert (plain["code"], plain["retryable"]) == ("TOOL_ERROR", False)
+    for envelope in (unknown, bad, refused, plain):
+        assert envelope["code"] in FAILURE_CODES
+        assert envelope["error"]  # the text stays beside the code
+    timeout = await _fail_with(httpx.ReadTimeout(""), "olmoearth_load_context")
+    assert timeout["code"] in FAILURE_CODES
+
+
+@pytest.mark.asyncio
+async def test_studio_busy_is_retryable_only_for_a_call_whose_repeat_changes_nothing() -> (
+    None
+):
+    """A busy read may be sent again; a busy create may have been made, so it may not."""
+    import httpx
+
+    read = await _fail_with(httpx.ReadTimeout(""), "olmoearth_load_context")
+    assert (read["code"], read["retryable"]) == ("STUDIO_BUSY", True)
+    create = await _fail_with(httpx.ReadTimeout(""), "olmoearth_create_project")
+    assert (create["code"], create["retryable"]) == ("STUDIO_BUSY", False)
+    unnamed = await _fail_with(httpx.ConnectError("refused"), "not_in_the_table")
+    assert (unnamed["code"], unnamed["retryable"]) == ("STUDIO_BUSY", False)
+
+
+@pytest.mark.asyncio
+async def test_a_refused_key_and_a_lost_create_are_not_retryable() -> None:
+    from olmoearth_agent.studio.client import StudioAccessError, StudioOutcomeUnknown
+
+    refused = await _fail_with(
+        StudioAccessError("POST", "/projects", 403, "permission_error"),
+        "olmoearth_create_project",
+    )
+    assert (refused["code"], refused["retryable"]) == ("STUDIO_ACCESS", False)
+    lost = await _fail_with(
+        StudioOutcomeUnknown("POST", "/projects", RuntimeError("dropped")),
+        "olmoearth_create_project",
+    )
+    assert (lost["code"], lost["retryable"]) == ("OUTCOME_UNKNOWN", False)
+
+
+@pytest.mark.asyncio
+async def test_a_replayed_failure_keeps_its_code() -> None:
+    """The bridge's replay keeps only the class name and hint; the code still follows."""
+    from olmoearth_agent.bridge.replay import replayed_error
+    from olmoearth_agent.studio.client import OUTCOME_UNKNOWN_HINT
+    from olmoearth_agent.tools.registry import STUDIO_BUSY_HINT
+
+    busy = replayed_error(
+        {
+            "type": "ReadTimeout",
+            "message": "Studio did not answer in time",
+            "hint": STUDIO_BUSY_HINT,
+        }
+    )
+    envelope = await _fail_with(busy, "olmoearth_search_predictions")
+    assert (envelope["code"], envelope["retryable"]) == ("STUDIO_BUSY", True)
+    lost = replayed_error(
+        {
+            "type": "StudioOutcomeUnknown",
+            "message": "lost",
+            "hint": OUTCOME_UNKNOWN_HINT,
+        }
+    )
+    envelope = await _fail_with(lost, "olmoearth_create_project")
+    assert (envelope["code"], envelope["retryable"]) == ("OUTCOME_UNKNOWN", False)

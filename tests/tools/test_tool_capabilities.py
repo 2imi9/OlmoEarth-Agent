@@ -171,6 +171,36 @@ def probe(tool: str, entry: str) -> Callable[[Probe], Probe]:
     return register
 
 
+_CONFIRM = "user_confirmed true, after the user's yes"
+
+
+@probe("olmoearth_create_project", _CONFIRM)
+async def _create_waits_for_yes(_tmp: Path) -> None:
+    """Without user_confirmed true it refuses before Studio is called (no Studio here)."""
+    out = await _call(
+        "olmoearth_create_project",
+        {"name": "flood", "description": "d", "user_confirmed": False},
+    )
+    _refused(out, "user_confirmed is not true")
+
+
+@probe("olmoearth_submit_prediction", _CONFIRM)
+async def _submit_waits_for_yes(_tmp: Path) -> None:
+    """Without user_confirmed true it refuses before Studio is called (no Studio here)."""
+    args = {
+        "name": "n",
+        "project_id": "pr",
+        "area_id": "a",
+        "model_id": "m",
+        "start_time": "2022-01-01",
+        "end_time": "2024-12-31",
+        "user_confirmed": False,
+    }
+    _refused(
+        await _call("olmoearth_submit_prediction", args), "user_confirmed is not true"
+    )
+
+
 @probe(
     "olmoearth_search_predictions",
     "say a model's metrics, or count its Studio annotations "

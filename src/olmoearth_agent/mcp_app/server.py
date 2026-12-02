@@ -170,6 +170,7 @@ from olmoearth_agent.reporting.figure_file import read_figure_svg
 from olmoearth_agent.security import egress
 from olmoearth_agent.security.paths import OUTPUT_ROOT_ENV
 from olmoearth_agent.skills import build_default_registry
+from olmoearth_agent.skills.cards import MARKDOWN, skill_resources
 from olmoearth_agent.studio.client import (
     DEFAULT_BASE_URL,
     OUTCOME_UNKNOWN_HINT,
@@ -180,6 +181,7 @@ from olmoearth_agent.studio.client import (
 )
 from olmoearth_agent.tools import estimation, studio_scores
 from olmoearth_agent.tools import statistical_rules as rules
+from olmoearth_agent.tools.annotations import annotations_for
 from olmoearth_agent.tools.registry import ToolContext, ToolRegistry
 from olmoearth_agent.tools.review_set import load_json_file
 from olmoearth_agent.tools.statistical_rules import (
@@ -3148,6 +3150,19 @@ def _export_offer(
     return labels_export.offer(graded_path)
 
 
+def _write_finding_safe(
+    path: str | None, result: Any, graded: tuple[str, dict[str, Any]] | None
+) -> None:
+    """Write the graded sheet's finding (``labels_export.write_finding``);
+    a failure is logged by name only and changes nothing else."""
+    if path is None or not isinstance(result, dict):
+        return
+    try:
+        labels_export.write_finding(path, result, graded[0] if graded else None)
+    except Exception as exc:  # noqa: BLE001 - bookkeeping must not fail the estimate
+        logger.warning("a sheet's finding was not written (%s)", type(exc).__name__)
+
+
 def _grade_mark(
     path: str | None, design: Any, before: str | None
 ) -> tuple[str, dict[str, Any]] | None:
@@ -4846,6 +4861,9 @@ class AppServer:
         )
         if export is not None:
             view["export"] = export
+            # The result as a finding beside the sheet, handed over with the
+            # export (labels_export.write_finding); bookkeeping never fails it.
+            await asyncio.to_thread(_write_finding_safe, graded_path, inner, graded)
         block = view.get("review")
         pictured = views and isinstance(block, dict) and block.get("pictures") is True
         if pictured:
@@ -7059,6 +7077,25 @@ OWN_TOOLS: dict[str, tuple[str | None, str, dict[str, Any]]] = {
 }
 
 
+def _tool_annotations(name: str) -> Any:
+    """The MCP annotations of the tool called ``name`` (:mod:`~olmoearth_agent.tools.annotations`).
+
+    A tool without an entry gets none, so the client applies the protocol's
+    cautious defaults; ``tests/mcp_app/test_annotations.py`` fails on one.
+    """
+    from mcp import types
+
+    hints = annotations_for(name)
+    if hints is None:
+        return None
+    return types.ToolAnnotations(
+        readOnlyHint=hints["readOnlyHint"],
+        destructiveHint=hints["destructiveHint"],
+        idempotentHint=hints["idempotentHint"],
+        openWorldHint=hints["openWorldHint"],
+    )
+
+
 def _ui_meta(
     view: str | None, *, visibility: list[str] | None = None
 ) -> dict[str, Any] | None:
@@ -7196,6 +7233,7 @@ def build_server(app: AppServer | None = None) -> Any:
                 name=spec.name,
                 description=mcp_description(spec.name, spec.description),
                 inputSchema=spec.parameters,
+                annotations=_tool_annotations(spec.name),
                 _meta=_ui_meta(TOOL_VIEW.get(spec.name), visibility=for_model),
             )
             for spec in app.registry.specs()
@@ -7205,6 +7243,7 @@ def build_server(app: AppServer | None = None) -> Any:
                 name=name,
                 description=text,
                 inputSchema=schema,
+                annotations=_tool_annotations(name),
                 _meta=_ui_meta(view, visibility=for_model),
             )
             for name, (view, text, schema) in OWN_TOOLS.items()
@@ -7215,6 +7254,7 @@ def build_server(app: AppServer | None = None) -> Any:
                     name=name,
                     description=text,
                     inputSchema=schema,
+                    annotations=_tool_annotations(name),
                     _meta=_ui_meta(None, visibility=["app"]),
                 )
                 for name, (text, schema) in APP_TOOLS.items()
@@ -7272,8 +7312,12 @@ def build_server(app: AppServer | None = None) -> Any:
 
     @server.list_resources()
     async def list_resources() -> list[types.Resource]:
-        """Every view, with its CSP."""
-        return [
+        """Every view, with its CSP, then every skill card and skill package.
+
+        The skills' files (:func:`~olmoearth_agent.skills.cards.skill_resources`)
+        let a client other than this agent read them.
+        """
+        views_listed = [
             types.Resource(
                 uri=AnyUrl(uri(name)),
                 name=name,
@@ -7283,10 +7327,20 @@ def build_server(app: AppServer | None = None) -> Any:
             )
             for name, spec in VIEWS.items()
         ]
+        skills_listed = [
+            types.Resource(
+                uri=AnyUrl(item.uri),
+                name=item.name,
+                title=item.title,
+                mimeType=MARKDOWN,
+            )
+            for item in skill_resources()
+        ]
+        return views_listed + skills_listed
 
     @server.read_resource()
     async def read_resource(resource_uri: Any) -> list[ReadResourceContents]:
-        """One view's page."""
+        """One view's page, or one skill file's text."""
         for name in VIEWS:
             if str(resource_uri) == uri(name):
                 return [
@@ -7296,6 +7350,9 @@ def build_server(app: AppServer | None = None) -> Any:
                         meta=view_meta(name),
                     )
                 ]
+        for item in skill_resources():
+            if str(resource_uri) == item.uri:
+                return [ReadResourceContents(content=item.text(), mime_type=MARKDOWN)]
         raise ValueError(f"unknown resource {resource_uri}")
 
     @server.list_prompts()

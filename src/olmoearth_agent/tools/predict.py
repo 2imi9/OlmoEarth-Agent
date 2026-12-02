@@ -23,6 +23,11 @@ from olmoearth_agent.analysis.raster_compare import (
 from olmoearth_agent.llm.types import ToolSpec
 from olmoearth_agent.studio.client import StudioAccessError
 from olmoearth_agent.tools import statistical_rules as rules
+from olmoearth_agent.tools.annotations import (
+    CONFIRM_ARGUMENT,
+    confirm_property,
+    require_confirmation,
+)
 from olmoearth_agent.tools.registry import Capability, RegisteredTool, ToolContext
 from olmoearth_agent.tools.result_ids import resolving
 from olmoearth_agent.tools.sampling import (
@@ -110,13 +115,21 @@ async def _search_predictions(args: dict[str, Any], ctx: ToolContext) -> dict[st
     return out
 
 
+#: What olmoearth_submit_prediction writes, as its confirmation names it.
+SUBMIT_WHAT = (
+    "running this model over this area and these dates on the account's credit"
+)
+
+
 async def _submit_prediction(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
     """Handler for ``olmoearth_submit_prediction``.
 
     The area goes to Studio as ``target_area_ids`` and ``probability_top_k``,
     when given, as ``probability_output``
     (:meth:`~olmoearth_agent.studio.client.StudioClient.submit_prediction`).
+    Without ``user_confirmed`` true it refuses before Studio is called.
     """
+    require_confirmation(args, SUBMIT_WHAT)
     record = await ctx.studio.submit_prediction(
         name=args["name"],
         project_id=args["project_id"],
@@ -348,6 +361,7 @@ def build_predict_tools() -> list[RegisteredTool]:
                             "need for a class map's review set. Unverified with a "
                             "read-only key.",
                         },
+                        CONFIRM_ARGUMENT: confirm_property(SUBMIT_WHAT),
                     },
                     "required": [
                         "name",
@@ -356,13 +370,15 @@ def build_predict_tools() -> list[RegisteredTool]:
                         "model_id",
                         "start_time",
                         "end_time",
+                        CONFIRM_ARGUMENT,
                     ],
                 },
             ),
             handler=_submit_prediction,
             capability=Capability(
                 does="run a Studio model over a Studio area and period; returns a "
-                "prediction id to poll"
+                "prediction id to poll",
+                needs=("user_confirmed true, after the user's yes",),
             ),
         ),
         RegisteredTool(

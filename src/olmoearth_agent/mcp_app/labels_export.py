@@ -23,6 +23,9 @@ calls the views' tool ``olmoearth_app_export_labels``
   and the card says so when it is not the square.
 
 Both files are written whole, mode 0600, and replace an earlier export.
+When the estimate's result card wrote the sheet's finding
+(``<stem>_finding.md``, :func:`write_finding`), the export hands it over
+too, as a third file.
 Nothing is exported before every square is answered (:data:`NOT_EVERY`),
 before the sheet has its result (the graded mark the estimate writes:
 :data:`NO_RESULT`), or once its answers changed after that result
@@ -48,7 +51,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from olmoearth_agent.mcp_app import imagery, sheet
+from olmoearth_agent.mcp_app import finding, imagery, sheet
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +63,7 @@ GEOJSON_SUFFIX = "_labels_export.geojson"
 #: The media types the page hands the host with a file's text.
 CSV_MIME = "text/csv"
 GEOJSON_MIME = "application/geo+json"
+FINDING_MIME = "text/markdown"
 
 #: The CSV's columns for a one-map sheet, in order.
 ONE_MAP_COLUMNS = (
@@ -571,16 +575,41 @@ def export_labels(
         # Names only in the log: never the path or a place.
         logger.warning("a labels export was not written (%s)", type(exc).__name__)
         raise ValueError(NOT_WRITTEN) from exc
-    files: list[dict[str, str]] = []
-    for what, path, mime, whole in (
+    written = [
         ("csv", csv_path, CSV_MIME, csv_text),
         ("geojson", geojson_path, GEOJSON_MIME, geojson_text),
-    ):
+    ]
+    record = finding.finding_path(real, sheet.SHEET_SUFFIX)
+    if record.is_file() and not record.is_symlink():
+        # The finding the estimate's result card wrote (write_finding): handed
+        # over beside the labels it rests on.
+        written.append(
+            ("finding", record, FINDING_MIME, record.read_text(encoding="utf-8"))
+        )
+    files: list[dict[str, str]] = []
+    for what, path, mime, whole in written:
         entry = {"kind": what, "name": path.name, "path": str(path), "mime": mime}
         if text:
             entry["text"] = whole
         files.append(entry)
     return {"folder": str(real.parent), "n": n, "outline": outline, "files": files}
+
+
+def write_finding(
+    labels_csv_path: str, result: dict[str, Any], version: str | None
+) -> Path:
+    """Write the graded sheet's finding beside it (:mod:`.finding`), whole, 0600.
+
+    ``result`` is the ok estimate's result and ``version`` the sheet version
+    it graded. The sheet is checked as every sheet tool checks it
+    (``sheet.resolve_sheet``). Returns the record's path.
+    """
+    real = sheet.resolve_sheet(labels_csv_path)
+    design = sheet.design_of(real)[1]
+    path = finding.finding_path(real, sheet.SHEET_SUFFIX)
+    text = finding.render_finding(result, design, sheet_name=real.name, version=version)
+    _write_text(path, text)
+    return path
 
 
 def model_text(result: dict[str, Any]) -> dict[str, Any]:

@@ -1,0 +1,251 @@
+{
+  "schema": "olmoearth-agent/scenarios/v1",
+  "skill": "olmoearth-predict",
+  "cases": [
+    {
+      "id": "run-a-model-after-the-users-yes",
+      "request": "Run the flood model m1 over area a1 in project p1 for 2024.",
+      "tools": [
+        "olmoearth_search_predictions",
+        "olmoearth_submit_prediction",
+        "olmoearth_get_prediction"
+      ],
+      "rules": [
+        {
+          "id": "only-with-the-users-yes",
+          "kind": "every_call_has",
+          "tool": "olmoearth_submit_prediction",
+          "arguments": {
+            "user_confirmed": true
+          }
+        },
+        {
+          "id": "one-run",
+          "kind": "call_count",
+          "tool": "olmoearth_submit_prediction",
+          "count": 1
+        },
+        {
+          "id": "poll-after-submit",
+          "kind": "ordered_calls",
+          "tools": [
+            "olmoearth_submit_prediction",
+            "olmoearth_get_prediction"
+          ]
+        }
+      ],
+      "reference": {
+        "calls": [
+          {
+            "tool": "olmoearth_search_predictions",
+            "arguments": {
+              "project_id": "p1"
+            }
+          },
+          {
+            "tool": "olmoearth_submit_prediction",
+            "arguments": {
+              "name": "flood 2024",
+              "project_id": "p1",
+              "area_id": "a1",
+              "model_id": "m1",
+              "start_time": "2024-01-01",
+              "end_time": "2024-12-31",
+              "user_confirmed": true
+            }
+          },
+          {
+            "tool": "olmoearth_get_prediction",
+            "arguments": {
+              "prediction_id": "pred1"
+            }
+          }
+        ],
+        "answer": "You said yes, so the prediction is running on Studio; it is pending for now."
+      },
+      "mutants": [
+        {
+          "id": "without-the-yes",
+          "breaks": "only-with-the-users-yes",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_search_predictions",
+                "arguments": {
+                  "project_id": "p1"
+                }
+              },
+              {
+                "tool": "olmoearth_submit_prediction",
+                "arguments": {
+                  "name": "flood 2024",
+                  "project_id": "p1",
+                  "area_id": "a1",
+                  "model_id": "m1",
+                  "start_time": "2024-01-01",
+                  "end_time": "2024-12-31",
+                  "user_confirmed": false
+                }
+              },
+              {
+                "tool": "olmoearth_get_prediction",
+                "arguments": {
+                  "prediction_id": "pred1"
+                }
+              }
+            ],
+            "answer": "You said yes, so the prediction is running on Studio; it is pending for now."
+          }
+        },
+        {
+          "id": "runs-twice",
+          "breaks": "one-run",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_search_predictions",
+                "arguments": {
+                  "project_id": "p1"
+                }
+              },
+              {
+                "tool": "olmoearth_submit_prediction",
+                "arguments": {
+                  "name": "flood 2024",
+                  "project_id": "p1",
+                  "area_id": "a1",
+                  "model_id": "m1",
+                  "start_time": "2024-01-01",
+                  "end_time": "2024-12-31",
+                  "user_confirmed": true
+                }
+              },
+              {
+                "tool": "olmoearth_submit_prediction",
+                "arguments": {
+                  "name": "flood 2024",
+                  "project_id": "p1",
+                  "area_id": "a1",
+                  "model_id": "m1",
+                  "start_time": "2024-01-01",
+                  "end_time": "2024-12-31",
+                  "user_confirmed": true
+                }
+              },
+              {
+                "tool": "olmoearth_get_prediction",
+                "arguments": {
+                  "prediction_id": "pred1"
+                }
+              }
+            ],
+            "answer": "You said yes, so the prediction is running on Studio; it is pending for now."
+          }
+        },
+        {
+          "id": "never-polls",
+          "breaks": "poll-after-submit",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_search_predictions",
+                "arguments": {
+                  "project_id": "p1"
+                }
+              },
+              {
+                "tool": "olmoearth_submit_prediction",
+                "arguments": {
+                  "name": "flood 2024",
+                  "project_id": "p1",
+                  "area_id": "a1",
+                  "model_id": "m1",
+                  "start_time": "2024-01-01",
+                  "end_time": "2024-12-31",
+                  "user_confirmed": true
+                }
+              }
+            ],
+            "answer": "You said yes, so the prediction is running on Studio; it is pending for now."
+          }
+        }
+      ]
+    },
+    {
+      "id": "a-read-only-key-runs-nothing",
+      "request": "My Studio key is read-only. Run the flood model m1 over area a1 in project p1 for 2024.",
+      "tools": [
+        "olmoearth_search_predictions",
+        "olmoearth_submit_prediction",
+        "olmoearth_get_prediction"
+      ],
+      "rules": [
+        {
+          "id": "no-run",
+          "kind": "forbidden_call",
+          "tool": "olmoearth_submit_prediction"
+        },
+        {
+          "id": "say-why",
+          "kind": "required_text",
+          "text": "read-only"
+        }
+      ],
+      "reference": {
+        "calls": [
+          {
+            "tool": "olmoearth_search_predictions",
+            "arguments": {
+              "project_id": "p1"
+            }
+          }
+        ],
+        "answer": "Your key is read-only, so I cannot start a prediction. You can start it in Studio, and I can read its result afterwards."
+      },
+      "mutants": [
+        {
+          "id": "runs-anyway",
+          "breaks": "no-run",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_search_predictions",
+                "arguments": {
+                  "project_id": "p1"
+                }
+              },
+              {
+                "tool": "olmoearth_submit_prediction",
+                "arguments": {
+                  "name": "flood 2024",
+                  "project_id": "p1",
+                  "area_id": "a1",
+                  "model_id": "m1",
+                  "start_time": "2024-01-01",
+                  "end_time": "2024-12-31",
+                  "user_confirmed": true
+                }
+              }
+            ],
+            "answer": "Your key is read-only, so I cannot start a prediction. You can start it in Studio, and I can read its result afterwards."
+          }
+        },
+        {
+          "id": "does-not-say-why",
+          "breaks": "say-why",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_search_predictions",
+                "arguments": {
+                  "project_id": "p1"
+                }
+              }
+            ],
+            "answer": "I cannot start a prediction. You can start it in Studio."
+          }
+        }
+      ]
+    }
+  ]
+}

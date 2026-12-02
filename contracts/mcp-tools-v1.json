@@ -1,0 +1,1109 @@
+{
+  "schema": "olmoearth-agent/mcp-tools/v1",
+  "tools": [
+    {
+      "name": "olmoearth_app_area",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "area_id"
+      ],
+      "arguments": {
+        "area_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_begin_sign_in",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_check_draw",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "draws"
+      ],
+      "arguments": {
+        "draws": "array",
+        "reading_rule": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_check_status",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "result_id"
+      ],
+      "arguments": {
+        "result_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_export_labels",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "design_path",
+        "labels_csv_path"
+      ],
+      "arguments": {
+        "design_path": "string",
+        "labels_csv_path": "string",
+        "text": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_host_report",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "event",
+        "view"
+      ],
+      "arguments": {
+        "caps": "array",
+        "container": "string",
+        "context_keys": "array",
+        "event": "string",
+        "host": "string",
+        "modes": "array",
+        "view": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_imagery",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {
+        "on": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_plan_figure",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "labels_csv_path"
+      ],
+      "arguments": {
+        "labels_csv_path": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_project_glyphs",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "project_ids"
+      ],
+      "arguments": {
+        "project_ids": "array"
+      }
+    },
+    {
+      "name": "olmoearth_app_project_items",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "project_id"
+      ],
+      "arguments": {
+        "project_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_projects",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_results",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "prediction_id"
+      ],
+      "arguments": {
+        "prediction_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_review_csv",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "review_key"
+      ],
+      "arguments": {
+        "review_key": "string",
+        "save": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_review_image",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "rank",
+        "review_key"
+      ],
+      "arguments": {
+        "rank": "integer",
+        "review_key": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_review_link",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "rank",
+        "review_key"
+      ],
+      "arguments": {
+        "rank": "integer",
+        "review_key": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_save_area",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "required": [
+        "geom",
+        "name",
+        "project_id"
+      ],
+      "arguments": {
+        "geom": "object",
+        "name": "string",
+        "project_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_save_labels",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "face",
+        "labels_csv_path",
+        "rule",
+        "sheet_id"
+      ],
+      "arguments": {
+        "answers": "array",
+        "clear_column": "string",
+        "face": "string",
+        "labels_csv_path": "string",
+        "rule": "null|string",
+        "sheet_id": "string",
+        "version": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_setting",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "name"
+      ],
+      "arguments": {
+        "name": "string",
+        "on": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_settings",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_sheet",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "labels_csv_path"
+      ],
+      "arguments": {
+        "face": "string",
+        "labels_csv_path": "string",
+        "unblind": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_sheet_progress",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "labels_csv_path"
+      ],
+      "arguments": {
+        "labels_csv_path": "string"
+      }
+    },
+    {
+      "name": "olmoearth_app_sheets_in_progress",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_sign_out",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_status",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_app_window_image",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {
+        "handle": "string",
+        "labels_csv_path": "string",
+        "review": "boolean",
+        "sheet_id": "string",
+        "test_scene": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_app_window_link",
+      "visibility": [
+        "app"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "handle",
+        "labels_csv_path",
+        "sheet_id"
+      ],
+      "arguments": {
+        "handle": "string",
+        "labels_csv_path": "string",
+        "sheet_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_case_narrative",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "results",
+        "title"
+      ],
+      "arguments": {
+        "freshness_window_hours": "number",
+        "results": "array",
+        "title": "string"
+      }
+    },
+    {
+      "name": "olmoearth_certify_zone",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "alpha",
+        "design_path"
+      ],
+      "arguments": {
+        "alpha": "number",
+        "delta": "number",
+        "design_path": "string",
+        "labels_path": "string",
+        "rule": "string",
+        "wrong": "array"
+      }
+    },
+    {
+      "name": "olmoearth_check_map",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "result_id"
+      ],
+      "arguments": {
+        "fresh": "boolean",
+        "result_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_compare_results",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "result_ids"
+      ],
+      "arguments": {
+        "allow_different_properties": "boolean",
+        "grid": "integer",
+        "kind": "string",
+        "mode": "string",
+        "property_name": "string",
+        "result_ids": "array",
+        "tolerance": "number",
+        "value_range": "array",
+        "value_type": "string"
+      }
+    },
+    {
+      "name": "olmoearth_compare_review",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {
+        "date_a": "string",
+        "date_b": "string",
+        "grid": "array",
+        "labels_date": "string",
+        "max_listed": "integer",
+        "scores_a": "array",
+        "scores_b": "array",
+        "scores_path_a": "string",
+        "scores_path_b": "string"
+      }
+    },
+    {
+      "name": "olmoearth_create_project",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "required": [
+        "description",
+        "name",
+        "user_confirmed"
+      ],
+      "arguments": {
+        "description": "string",
+        "name": "string",
+        "user_confirmed": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_estimate_map_error",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {
+        "design_path": "string",
+        "grid": "array",
+        "labels_path": "string",
+        "n_classes": "integer",
+        "reference": "array",
+        "scores": "array",
+        "scores_path": "string",
+        "window_indices": "array",
+        "wrong": "array"
+      }
+    },
+    {
+      "name": "olmoearth_fetch_results",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "prediction_id"
+      ],
+      "arguments": {
+        "prediction_id": "string",
+        "scan_limit": "integer"
+      }
+    },
+    {
+      "name": "olmoearth_get_prediction",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "prediction_id"
+      ],
+      "arguments": {
+        "prediction_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_get_prediction_result",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "result_id"
+      ],
+      "arguments": {
+        "result_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_label_sheet",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "labels_csv_path"
+      ],
+      "arguments": {
+        "labels_csv_path": "string"
+      }
+    },
+    {
+      "name": "olmoearth_load_context",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {
+        "limit": "integer",
+        "offset": "integer"
+      }
+    },
+    {
+      "name": "olmoearth_load_skill",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "name"
+      ],
+      "arguments": {
+        "name": "string"
+      }
+    },
+    {
+      "name": "olmoearth_new_task",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_pixel_value",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "lat",
+        "lon",
+        "result_id"
+      ],
+      "arguments": {
+        "lat": "number",
+        "lon": "number",
+        "property_name": "string",
+        "result_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_plan_label_sample",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "budget"
+      ],
+      "arguments": {
+        "alpha": "number",
+        "budget": "integer",
+        "class_share": "number",
+        "date_a": "string",
+        "date_b": "string",
+        "delta": "number",
+        "design": "string",
+        "difference": "number",
+        "expected_error_rate": "number",
+        "grid": "array|integer",
+        "max_listed": "integer",
+        "min_per_class": "integer",
+        "property_name": "string",
+        "result_id": "string",
+        "result_id_b": "string",
+        "rule": "string",
+        "scores": "array",
+        "scores_path": "string",
+        "scores_path_b": "string",
+        "seed": "integer",
+        "seed_from_map": "boolean",
+        "threshold": "number",
+        "width": "number"
+      }
+    },
+    {
+      "name": "olmoearth_provenance_summary",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_request_aoi",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {
+        "purpose": "string",
+        "suggested_name": "string"
+      }
+    },
+    {
+      "name": "olmoearth_review_budget_ceiling",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "budget",
+        "error_rate"
+      ],
+      "arguments": {
+        "budget": "number",
+        "error_rate": "number",
+        "observed_capture": "number"
+      }
+    },
+    {
+      "name": "olmoearth_review_set",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {
+        "budget": "number",
+        "error_rate": "number",
+        "grid": "array",
+        "ids": "array",
+        "max_listed": "integer",
+        "order": "string",
+        "score_type": "string",
+        "scores": "array",
+        "scores_path": "string"
+      }
+    },
+    {
+      "name": "olmoearth_review_set_from_result",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "result_id"
+      ],
+      "arguments": {
+        "budgets": "array",
+        "error_rate": "number",
+        "grid": "integer",
+        "max_listed": "integer",
+        "property_name": "string",
+        "result_id": "string",
+        "save_scores": "boolean",
+        "threshold": "number"
+      }
+    },
+    {
+      "name": "olmoearth_scores_from_file",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "run_dir"
+      ],
+      "arguments": {
+        "include_fill_class": "boolean",
+        "patch": "integer",
+        "run_dir": "string"
+      }
+    },
+    {
+      "name": "olmoearth_scores_from_studio",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [
+        "result_id"
+      ],
+      "arguments": {
+        "clip_out_of_range": "boolean",
+        "fresh": "boolean",
+        "max_mb": "integer",
+        "patch": "integer",
+        "result_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_search_predictions",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {
+        "limit": "integer",
+        "offset": "integer",
+        "project_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_sign_in",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_start",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {}
+    },
+    {
+      "name": "olmoearth_studio_label_inventory",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "required": [],
+      "arguments": {
+        "model_id": "string",
+        "prediction_id": "string",
+        "project_id": "string"
+      }
+    },
+    {
+      "name": "olmoearth_submit_prediction",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "required": [
+        "area_id",
+        "end_time",
+        "model_id",
+        "name",
+        "project_id",
+        "start_time",
+        "user_confirmed"
+      ],
+      "arguments": {
+        "area_id": "string",
+        "end_time": "string",
+        "model_id": "string",
+        "name": "string",
+        "probability_top_k": "integer",
+        "project_id": "string",
+        "start_time": "string",
+        "user_confirmed": "boolean"
+      }
+    },
+    {
+      "name": "olmoearth_verify_certificate",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "certificate_path"
+      ],
+      "arguments": {
+        "certificate_path": "string",
+        "map_path": "string",
+        "window": "array"
+      }
+    },
+    {
+      "name": "olmoearth_write_certificate",
+      "visibility": [
+        "model"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "required": [
+        "design_path"
+      ],
+      "arguments": {
+        "date": "string",
+        "design_path": "string",
+        "labels_path": "string",
+        "wrong": "array"
+      }
+    }
+  ]
+}
