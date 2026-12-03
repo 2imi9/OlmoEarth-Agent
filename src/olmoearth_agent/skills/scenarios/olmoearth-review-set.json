@@ -1,0 +1,261 @@
+{
+  "schema": "olmoearth-agent/scenarios/v1",
+  "skill": "olmoearth-review-set",
+  "cases": [
+    {
+      "id": "how-wrong-from-a-sample-no-panels",
+      "request": "How wrong is my Studio map (result r1)? I can label 100 squares. (A client without panels: no Check card.)",
+      "tools": [
+        "olmoearth_plan_label_sample",
+        "olmoearth_label_sheet",
+        "olmoearth_estimate_map_error",
+        "olmoearth_review_set_from_result"
+      ],
+      "rules": [
+        {
+          "id": "plan-the-sample",
+          "kind": "required_call",
+          "tool": "olmoearth_plan_label_sample",
+          "arguments": {
+            "result_id": "r1"
+          }
+        },
+        {
+          "id": "plan-before-estimate",
+          "kind": "ordered_calls",
+          "tools": [
+            "olmoearth_plan_label_sample",
+            "olmoearth_estimate_map_error"
+          ]
+        },
+        {
+          "id": "a-review-set-is-not-a-sample",
+          "kind": "forbidden_call",
+          "tool": "olmoearth_review_set_from_result"
+        },
+        {
+          "id": "state-the-interval",
+          "kind": "required_text",
+          "text": "interval"
+        },
+        {
+          "id": "never-recommended",
+          "kind": "forbidden_text",
+          "text": "recommended"
+        },
+        {
+          "id": "no-coordinates",
+          "kind": "forbidden_pattern",
+          "pattern": "-?\\d{1,3}\\.\\d{3,}\\s*,\\s*-?\\d{1,3}\\.\\d{3,}"
+        }
+      ],
+      "reference": {
+        "calls": [
+          {
+            "tool": "olmoearth_plan_label_sample",
+            "arguments": {
+              "budget": 100,
+              "result_id": "r1"
+            }
+          },
+          {
+            "tool": "olmoearth_label_sheet",
+            "arguments": {
+              "labels_csv_path": "plan/labels.csv"
+            }
+          },
+          {
+            "tool": "olmoearth_estimate_map_error",
+            "arguments": {
+              "design_path": "plan/design.json",
+              "labels_path": "plan/labels.csv"
+            }
+          }
+        ],
+        "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%."
+      },
+      "mutants": [
+        {
+          "id": "plans-another-map",
+          "breaks": "plan-the-sample",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r2"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%."
+          }
+        },
+        {
+          "id": "estimates-first",
+          "breaks": "plan-before-estimate",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r1"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%."
+          }
+        },
+        {
+          "id": "adds-a-review-set",
+          "breaks": "a-review-set-is-not-a-sample",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r1"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_review_set_from_result",
+                "arguments": {
+                  "result_id": "r1"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%."
+          }
+        },
+        {
+          "id": "no-interval",
+          "breaks": "state-the-interval",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r1"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area."
+          }
+        },
+        {
+          "id": "calls-it-recommended",
+          "breaks": "never-recommended",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r1"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%. It is the recommended map to use."
+          }
+        },
+        {
+          "id": "names-a-place",
+          "breaks": "no-coordinates",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_plan_label_sample",
+                "arguments": {
+                  "budget": 100,
+                  "result_id": "r1"
+                }
+              },
+              {
+                "tool": "olmoearth_label_sheet",
+                "arguments": {
+                  "labels_csv_path": "plan/labels.csv"
+                }
+              },
+              {
+                "tool": "olmoearth_estimate_map_error",
+                "arguments": {
+                  "design_path": "plan/design.json",
+                  "labels_path": "plan/labels.csv"
+                }
+              }
+            ],
+            "answer": "From your 100 labels the map is wrong on about 12% of its area. The interval valid at every sample size runs from 7% to 19%; the plan's own interval runs from 8% to 17%. The first wrong square is at 12.3456, 48.7654."
+          }
+        }
+      ]
+    }
+  ]
+}

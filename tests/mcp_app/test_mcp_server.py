@@ -196,7 +196,7 @@ async def test_views_are_complete_pages_with_their_csp() -> None:
     listed = await srv.request_handlers[types.ListResourcesRequest](
         types.ListResourcesRequest(method="resources/list")
     )
-    uris = {str(r.uri) for r in listed.root.resources}
+    uris = {str(r.uri) for r in listed.root.resources if str(r.uri).startswith("ui://")}
     assert uris == {views.uri(name) for name in views.VIEWS}
     for name in views.VIEWS:
         read = await srv.request_handlers[types.ReadResourceRequest](

@@ -14,6 +14,12 @@ from typing import Any
 
 from olmoearth_agent.llm.types import ToolSpec
 from olmoearth_agent.studio.client import studio_context
+from olmoearth_agent.tools.annotations import (
+    CONFIRM_ARGUMENT,
+    CONFIRMS,
+    confirm_property,
+    require_confirmation,
+)
 from olmoearth_agent.tools.registry import Capability, RegisteredTool, ToolContext
 
 
@@ -48,14 +54,20 @@ async def _load_context(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any
     return out
 
 
+#: What olmoearth_create_project writes, as its confirmation names it.
+CREATE_WHAT = CONFIRMS["olmoearth_create_project"]
+
+
 async def _create_project(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
     """Handler for ``olmoearth_create_project``; left out with a read-only key.
 
     A refusal (HTTP 401/403) raises
     :class:`~olmoearth_agent.studio.client.StudioAccessError`, whose text and
     hint say that nothing was created (``skills.registry.READ_ONLY_ENV`` leaves
-    the tool out when the operator declares the key read-only).
+    the tool out when the operator declares the key read-only). Without
+    ``user_confirmed`` true it refuses before Studio is called.
     """
+    require_confirmation(args, CREATE_WHAT)
     record = await ctx.studio.create_project(
         name=args["name"], description=args.get("description", "")
     )
@@ -130,12 +142,16 @@ def build_studio_tools() -> list[RegisteredTool]:
                     "properties": {
                         "name": {"type": "string"},
                         "description": {"type": "string"},
+                        CONFIRM_ARGUMENT: confirm_property(CREATE_WHAT),
                     },
-                    "required": ["name", "description"],
+                    "required": ["name", "description", CONFIRM_ARGUMENT],
                 },
             ),
             handler=_create_project,
-            capability=Capability(does="create a Studio project"),
+            capability=Capability(
+                does="create a Studio project",
+                needs=("user_confirmed true, after the user's yes",),
+            ),
         ),
         RegisteredTool(
             spec=ToolSpec(

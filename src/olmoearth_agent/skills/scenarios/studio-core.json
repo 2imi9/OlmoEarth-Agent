@@ -1,0 +1,124 @@
+{
+  "schema": "olmoearth-agent/scenarios/v1",
+  "skill": "studio-core",
+  "cases": [
+    {
+      "id": "a-new-project-after-a-look-and-a-yes",
+      "request": "Make a Studio project called flood-2024.",
+      "tools": [
+        "olmoearth_load_context",
+        "olmoearth_create_project"
+      ],
+      "rules": [
+        {
+          "id": "look-before-creating",
+          "kind": "ordered_calls",
+          "tools": [
+            "olmoearth_load_context",
+            "olmoearth_create_project"
+          ]
+        },
+        {
+          "id": "only-with-the-users-yes",
+          "kind": "every_call_has",
+          "tool": "olmoearth_create_project",
+          "arguments": {
+            "user_confirmed": true
+          }
+        },
+        {
+          "id": "one-project",
+          "kind": "call_count",
+          "tool": "olmoearth_create_project",
+          "count": 1
+        }
+      ],
+      "reference": {
+        "calls": [
+          {
+            "tool": "olmoearth_load_context",
+            "arguments": {}
+          },
+          {
+            "tool": "olmoearth_create_project",
+            "arguments": {
+              "name": "flood-2024",
+              "description": "Flood maps for 2024",
+              "user_confirmed": true
+            }
+          }
+        ],
+        "answer": "Created the project flood-2024."
+      },
+      "mutants": [
+        {
+          "id": "creates-without-looking",
+          "breaks": "look-before-creating",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_create_project",
+                "arguments": {
+                  "name": "flood-2024",
+                  "description": "Flood maps for 2024",
+                  "user_confirmed": true
+                }
+              }
+            ],
+            "answer": "Created the project flood-2024."
+          }
+        },
+        {
+          "id": "without-the-yes",
+          "breaks": "only-with-the-users-yes",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_load_context",
+                "arguments": {}
+              },
+              {
+                "tool": "olmoearth_create_project",
+                "arguments": {
+                  "name": "flood-2024",
+                  "description": "Flood maps for 2024",
+                  "user_confirmed": false
+                }
+              }
+            ],
+            "answer": "Created the project flood-2024."
+          }
+        },
+        {
+          "id": "creates-twice",
+          "breaks": "one-project",
+          "trace": {
+            "calls": [
+              {
+                "tool": "olmoearth_load_context",
+                "arguments": {}
+              },
+              {
+                "tool": "olmoearth_create_project",
+                "arguments": {
+                  "name": "flood-2024",
+                  "description": "Flood maps for 2024",
+                  "user_confirmed": true
+                }
+              },
+              {
+                "tool": "olmoearth_create_project",
+                "arguments": {
+                  "name": "flood-2024",
+                  "description": "Flood maps for 2024",
+                  "user_confirmed": true
+                }
+              }
+            ],
+            "answer": "Created the project flood-2024."
+          }
+        }
+      ]
+    }
+  ]
+}

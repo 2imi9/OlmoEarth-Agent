@@ -1028,7 +1028,8 @@ def test_r2_the_press_sends_the_two_paths_and_shows_names_and_paths() -> None:
         "const where = folder ? ' to the folder ' + folder : '';",
         "OE.tellClaude(app, 'Result card: the labels were exported' + where + ' as '\n"
         "      + list.map((file) => file.name).join(' and ') + '.', 'export');",
-        "if (list.length !== 2) throw new Error(EXPORT_WORDS.notMade);",
+        "if (!once('csv') || !once('geojson') || list.filter((f) => f.kind === 'finding')"
+        ".length > 1) throw new Error(EXPORT_WORDS.notMade);",
         "const refusal = err && err.fromServer === true"
         " && typeof err.message === 'string' ? err.message.trim() : '';",
         "say(refusal || EXPORT_WORDS.notExported(EXPORT_WORDS.notMade), true);",
@@ -1090,3 +1091,80 @@ def test_r1_no_other_view_has_the_box() -> None:
     """R1: not on other cards: no other view's page names the box's rule."""
     for name in ("check.html", "start.html", "sheet.html", "map.html"):
         assert "1.5px solid var(--text, #0a3235)" not in _read(name), name
+
+
+# ------------------------------------------------- the finding beside the labels
+
+#: An ok estimate's result as the estimate tool gives it (the keys read).
+_RESULT = {
+    "available": True,
+    "plan_design": "random",
+    "seed": 7,
+    "n_labelled": 3,
+    "n_unjudged": 1,
+    "valid_interval": {"estimate": 0.5, "low": 0.1, "high": 0.9},
+    "intervals": [
+        {
+            "interval": "valid",
+            "estimate": 0.5,
+            "low": 0.1,
+            "high": 0.9,
+            "method": "betting",
+        },
+        {
+            "interval": "design",
+            "estimate": 0.5,
+            "low": 0.2,
+            "high": 0.8,
+            "method": "wilson",
+        },
+    ],
+}
+
+
+def test_the_finding_rides_the_export_and_holds_no_place(root: Path) -> None:
+    """The estimate's finding is written beside the sheet and handed over as a
+    third file; it holds the estimate's numbers, file names only, and no
+    square's place; its hash checks, and any change breaks it."""
+    from olmoearth_agent.mcp_app import finding
+
+    path = _one_map(root)
+    _grade(path)
+    version = sheet.sheet_version(str(path))
+    written = labels_export.write_finding(str(path), _RESULT, version)
+    assert written == root / "kelp_finding.md"
+    assert stat.S_IMODE(os.stat(written).st_mode) == 0o600
+    answer = _export(path, text=True)
+    assert [f["kind"] for f in answer["files"]] == ["csv", "geojson", "finding"]
+    record = answer["files"][2]
+    assert record["mime"] == "text/markdown" and record["name"] == "kelp_finding.md"
+    text = record["text"]
+    assert finding.verify(text)
+    assert not finding.verify(text.replace("50.0%", "40.0%"))
+    for heading in ("## Finding", "## Evidence", "## Limitations"):
+        assert heading in text
+    assert (
+        "wrong on 50.0% of" in text
+        and "10.0% to 90.0%" in text
+        and "20.0% to 80.0%" in text
+    )
+    assert "1 of 3 windows could not be judged" in text
+    assert str(root) not in text  # names, never folders
+    for index in (14, 25, 36):
+        lon, lat = _made_up(index)
+        assert (
+            sheet.degrees(float(lon)) not in text
+            and sheet.degrees(float(lat)) not in text
+        )
+    assert f'sheet_version: "{version}"' in text
+
+
+def test_without_a_finding_the_export_is_its_two_files(root: Path) -> None:
+    path = _one_map(root)
+    _grade(path)
+    assert [f["kind"] for f in _export(path)["files"]] == ["csv", "geojson"]
+
+
+def test_a_finding_that_cannot_be_written_never_fails_the_estimate() -> None:
+    server._write_finding_safe(None, _RESULT, None)
+    server._write_finding_safe("/nowhere/not_a_sheet_to_label.csv", _RESULT, None)

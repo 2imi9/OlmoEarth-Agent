@@ -242,6 +242,7 @@ async def test_a_refused_submit_tells_the_model_to_stop_not_to_check_ids(
         "model_id": "m",
         "start_time": "2022-01-01",
         "end_time": "2024-12-31",
+        "user_confirmed": True,
     }
     state = ThreadState()
     async with StudioClient(StudioConfig(api_key="k", base_url=BASE)) as studio:
@@ -281,6 +282,7 @@ async def test_submit_prediction_tool_sends_required_fields(
                 "model_id": "m",
                 "start_time": "2022-01-01",
                 "end_time": "2024-12-31",
+                "user_confirmed": True,
             },
             ctx,
         )
@@ -324,6 +326,7 @@ async def test_submit_prediction_tool_asks_for_top_k_scores(
                 "model_id": "m",
                 "start_time": "2022-01-01",
                 "end_time": "2024-12-31",
+                "user_confirmed": True,
                 "probability_top_k": 2,
             },
             ctx,
@@ -354,6 +357,7 @@ async def test_submit_prediction_refuses_top_k_one_before_any_request(
         "model_id": "m",
         "start_time": "2022-01-01",
         "end_time": "2024-12-31",
+        "user_confirmed": True,
         "probability_top_k": 1,
     }
     async with StudioClient(StudioConfig(api_key="k", base_url=BASE)) as studio:

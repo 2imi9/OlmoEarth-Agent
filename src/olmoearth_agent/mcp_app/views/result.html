@@ -1232,8 +1232,10 @@ function exportOf(data) {
 }
 /* An exported file's name as the host's download takes it (a name, never
    a path), else a fixed one for its kind. */
-const exportName = (file) => (/^[A-Za-z0-9_.-]{1,200}\.(csv|geojson)$/.test(file.name) ? file.name
-  : (file.kind === 'geojson' ? 'labels_export.geojson' : 'labels_export.csv'));
+const EXPORT_DEFAULT_NAME = { csv: 'labels_export.csv', geojson: 'labels_export.geojson', finding: 'finding.md' };
+const EXPORT_MIME = { csv: 'text/csv', geojson: 'application/geo+json', finding: 'text/markdown' };
+const exportName = (file) => (/^[A-Za-z0-9_.-]{1,200}\.(csv|geojson|md)$/.test(file.name) ? file.name
+  : (EXPORT_DEFAULT_NAME[file.kind] || 'labels_export.csv'));
 /* How many export blocks were drawn: each one's file names get ids of
    their own (what its Copy path buttons are described by). */
 let exportBlocks = 0;
@@ -1263,7 +1265,7 @@ function exportBlock(app, offer) {
         button.setAttribute('aria-disabled', 'true');
         say('');
         try {
-          const mimeType = file.kind === 'geojson' ? 'application/geo+json' : 'text/csv';
+          const mimeType = EXPORT_MIME[file.kind] || 'text/csv';
           const answer = await app.downloadFile({ contents: [{ type: 'resource', resource: { uri: 'file:///' + exportName(file), mimeType, text: file.text } }] });
           if (answer && answer.isError) say(EXPORT_WORDS.notAllowed, true);
         } catch (_) {
@@ -1321,8 +1323,10 @@ function exportBlock(app, offer) {
           { labels_csv_path: offer.labels_csv_path, design_path: offer.design_path, text: canSave });
         const text = (v) => typeof v === 'string' && v !== '';
         const list = (got && Array.isArray(got.files) ? got.files : [])
-          .filter((f) => f && typeof f === 'object' && text(f.name) && text(f.path) && (f.kind === 'csv' || f.kind === 'geojson'));
-        if (list.length !== 2) throw new Error(EXPORT_WORDS.notMade);
+          .filter((f) => f && typeof f === 'object' && text(f.name) && text(f.path) && Object.hasOwn(EXPORT_MIME, f.kind));
+        /* The CSV and the GeoJSON, once each; the finding beside them when the server wrote one. */
+        const once = (kind) => list.filter((f) => f.kind === kind).length === 1;
+        if (!once('csv') || !once('geojson') || list.filter((f) => f.kind === 'finding').length > 1) throw new Error(EXPORT_WORDS.notMade);
         draw(list, got && text(got.folder) ? got.folder : '', canSave, got ? got.outline : undefined);
       } catch (err) {
         files.replaceChildren();

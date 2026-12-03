@@ -84,3 +84,71 @@ async def test_load_context_pages_projects_with_total(httpx_mock: HTTPXMock) -> 
     assert state.studio_context.projects[0].name == "Karst"
     (search,) = [r for r in httpx_mock.get_requests() if r.method == "POST"]
     assert json.loads(search.content) == {"limit": 1, "offset": 2}
+
+
+# ------------------------------------------------ the user's yes before a write
+
+
+async def _dispatch(name: str, tools: list, args: dict, studio: StudioClient) -> dict:  # type: ignore[type-arg]
+    registry = ToolRegistry()
+    registry.register_all(tools)
+    return await registry.dispatch(
+        ToolCall(id="c1", name=name, arguments=args),
+        ToolContext(studio=studio, state=ThreadState()),
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("confirmed", [None, False, "true", 1])
+async def test_a_studio_write_without_the_users_yes_sends_nothing(
+    httpx_mock: HTTPXMock, confirmed: object
+) -> None:
+    """Both Studio writes refuse before any request unless user_confirmed is exactly true."""
+    from olmoearth_agent.tools.predict import build_predict_tools
+
+    project = {"name": "flood", "description": "d"}
+    prediction = {
+        "name": "n",
+        "project_id": "pr",
+        "area_id": "a",
+        "model_id": "m",
+        "start_time": "2022-01-01",
+        "end_time": "2024-12-31",
+    }
+    if confirmed is not None:
+        project["user_confirmed"] = confirmed  # type: ignore[assignment]
+        prediction["user_confirmed"] = confirmed  # type: ignore[assignment]
+    async with StudioClient(StudioConfig(api_key="k", base_url=BASE)) as studio:
+        made = await _dispatch(
+            "olmoearth_create_project", build_studio_tools(), project, studio
+        )
+        run = await _dispatch(
+            "olmoearth_submit_prediction", build_predict_tools(), prediction, studio
+        )
+    for out in (made, run):
+        assert out["ok"] is False
+        # Left out or mistyped too: the refusal that says to ask the user, not
+        # the schema check's "fix the arguments and call again".
+        assert out["code"] == "REFUSED"
+        assert out["retryable"] is False
+        assert "wait for their yes" in out["error"]
+    assert httpx_mock.get_requests() == []
+
+
+@pytest.mark.asyncio
+async def test_a_confirmed_project_is_created(httpx_mock: HTTPXMock) -> None:
+    httpx_mock.add_response(
+        url=f"{BASE}/projects",
+        method="POST",
+        json={"records": [{"id": "p1", "name": "flood"}]},
+    )
+    async with StudioClient(StudioConfig(api_key="k", base_url=BASE)) as studio:
+        out = await _dispatch(
+            "olmoearth_create_project",
+            build_studio_tools(),
+            {"name": "flood", "description": "d", "user_confirmed": True},
+            studio,
+        )
+    assert out == {"ok": True, "result": {"id": "p1", "name": "flood"}}
+    body = json.loads(httpx_mock.get_requests()[0].content)
+    assert "user_confirmed" not in body
