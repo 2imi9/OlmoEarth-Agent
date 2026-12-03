@@ -143,9 +143,9 @@ NOT_WRITTEN = (
 #: What the model reads once the files are written (:func:`model_text`).
 # WORDING: r5r
 MODEL_NOTE = (
-    "The labels were exported: two files were written beside the label sheet, "
-    "at the paths in files. Tell the user where they are. The files hold each "
-    "square's place: do not open them or print their contents in the chat."
+    "The labels were exported: the files were written beside the label sheet, "
+    "at the paths in files. Tell the user where they are. The labels files hold "
+    "each square's place: do not open them or print their contents in the chat."
 )
 
 #: How a feature's geometry was made (the answer's ``outline``).
@@ -596,18 +596,25 @@ def export_labels(
 
 
 def write_finding(
-    labels_csv_path: str, result: dict[str, Any], version: str | None
+    labels_csv_path: str,
+    result: dict[str, Any],
+    version: str | None,
+    *,
+    part: str | None = None,
 ) -> Path:
     """Write the graded sheet's finding beside it (:mod:`.finding`), whole, 0600.
 
-    ``result`` is the ok estimate's result and ``version`` the sheet version
-    it graded. The sheet is checked as every sheet tool checks it
-    (``sheet.resolve_sheet``). Returns the record's path.
+    ``result`` is the ok estimate's result, ``version`` the sheet version it
+    graded and ``part`` the part of its map the sheet is, as the result card
+    names it (``None`` for a whole map). The sheet is checked as every sheet
+    tool checks it (``sheet.resolve_sheet``). Returns the record's path.
     """
     real = sheet.resolve_sheet(labels_csv_path)
     design = sheet.design_of(real)[1]
     path = finding.finding_path(real, sheet.SHEET_SUFFIX)
-    text = finding.render_finding(result, design, sheet_name=real.name, version=version)
+    text = finding.render_finding(
+        result, design, sheet_name=real.name, version=version, part=part
+    )
     _write_text(path, text)
     return path
 

@@ -19,6 +19,7 @@ this agent can read the skills too. Both follow NVIDIA GeoNeMo's skills
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,6 +30,8 @@ from olmoearth_agent.skills.registry import SKILLS
 CARDS_DIR = Path(__file__).resolve().parent / "cards"
 #: The resources' MIME type.
 MARKDOWN = "text/markdown"
+#: A skill name that is served as a resource (it becomes the URI's host).
+_SKILL_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
 
 @dataclass(frozen=True)
@@ -79,5 +82,8 @@ def skill_resources(loader: SkillLoader | None = None) -> list[SkillResource]:
             path=package.path,
         )
         for package in (loader or SkillLoader()).discover()
+        # A package from OLMOEARTH_SKILLS_DIR names itself: only a name that
+        # makes a plain URI host (lower-case letters, digits, hyphens) is served.
+        if _SKILL_NAME.fullmatch(package.name)
     ]
     return out

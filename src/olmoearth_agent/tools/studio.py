@@ -16,6 +16,7 @@ from olmoearth_agent.llm.types import ToolSpec
 from olmoearth_agent.studio.client import studio_context
 from olmoearth_agent.tools.annotations import (
     CONFIRM_ARGUMENT,
+    CONFIRMS,
     confirm_property,
     require_confirmation,
 )
@@ -54,7 +55,7 @@ async def _load_context(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any
 
 
 #: What olmoearth_create_project writes, as its confirmation names it.
-CREATE_WHAT = "creating this Studio project, by its name"
+CREATE_WHAT = CONFIRMS["olmoearth_create_project"]
 
 
 async def _create_project(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

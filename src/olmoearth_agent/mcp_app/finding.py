@@ -72,12 +72,18 @@ def render_finding(
     sheet_name: str,
     version: str | None = None,
     created_at: datetime | None = None,
+    part: str | None = None,
 ) -> str:
     """The finding of one ok estimate (``result``: the estimate tool's result).
 
     ``design`` is the plan's design (its ``population.source`` names the
     result sampled); ``sheet_name`` the sheet's file name; ``version`` the
-    sheet version graded.
+    sheet version graded; ``part`` the part of its map the sheet is, as the
+    result card names it, or ``None`` for a whole map.
+
+    With windows that could not be judged the estimate gives no single rate
+    but a range (``estimate_range``: every one counted right, then wrong),
+    and the record gives that range, as the result card does.
 
     Examples
     --------
@@ -87,7 +93,7 @@ def render_finding(
     ...                     "high": 0.19, "method": "betting"}]},
     ...     None, sheet_name="plan_to_label.csv",
     ...     created_at=datetime(2026, 12, 2, tzinfo=UTC))
-    >>> "wrong on 12.0% of" in text and verify(text)
+    >>> "is estimated to be wrong on 12.0% of" in text and verify(text)
     True
     """
     when = (created_at or datetime.now(UTC)).astimezone(UTC)
@@ -100,6 +106,21 @@ def render_finding(
         valid = result.get("valid_interval") or {}
     n = result.get("n_labelled")
     unjudged = result.get("n_unjudged") or 0
+    rate = valid.get("estimate")
+    span = valid.get("estimate_range")
+    if not (isinstance(span, list) and len(span) == 2 and None not in span):
+        span = None
+    # As the result card: with Cannot tell, or no point, the rate is a range.
+    ranged = span is not None and (rate is None or bool(unjudged))
+    if ranged:
+        rate = None
+    part = part if isinstance(part, str) and part else None
+    if part is None:
+        subject = "The map"
+    elif part.lower().endswith(" part"):
+        subject = f"The {part} of the map"
+    else:
+        subject = f"{part} of the map"
     stem = sheet_name.removesuffix("_to_label.csv")
     seed_text = f"{result.get('seed')}|{version}|{sheet_name}"
     finding_id = "f-" + hashlib.sha256(seed_text.encode("utf-8")).hexdigest()[:16]
@@ -114,14 +135,16 @@ def render_finding(
         ("seed", result.get("seed")),
         ("n_labelled", n),
         ("n_unjudged", unjudged),
-        ("error_rate", valid.get("estimate")),
+        ("part", part),
+        ("error_rate", rate),
+        ("error_rate_range", span if ranged else None),
     ]
     lines = ["---"]
     lines += [f"{key}: {_scalar(value)}" for key, value in front if value is not None]
     lines.append("intervals:")
     for entry in intervals:
         lines.append(f"  - interval: {_scalar(entry.get('interval'))}")
-        for key in ("low", "high", "method"):
+        for key in ("estimate", "estimate_range", "low", "high", "method"):
             if entry.get(key) is not None:
                 lines.append(f"    {key}: {_scalar(entry.get(key))}")
     lines.append("evidence:")
@@ -137,12 +160,30 @@ def render_finding(
     lines.append(f"{_HASH_KEY}: PENDING")
     lines.append("---")
 
-    rate = percent(valid.get("estimate"))
-    body = ["", f"# How wrong the map is, from {n} labels", "", "## Finding", ""]
-    body.append(
-        f"The map is wrong on {rate} of its windows, by {n} labels on a sample "
-        f"drawn by the {result.get('plan_design') or 'plan'}'s design."
-    )
+    title = "the map" if part is None else subject[0].lower() + subject[1:]
+    body = ["", f"# How wrong {title} is, from {n} labels", "", "## Finding", ""]
+    drawn = f"by {n} labels on a sample drawn by the {result.get('plan_design') or 'plan'}'s design"
+    if ranged and span is not None:
+        if unjudged:
+            body.append(
+                f"{subject} is estimated to be wrong on {percent(span[0])} of its "
+                f"windows, or {percent(span[1])} if the {unjudged} that could not "
+                f"be judged were wrong, {drawn}."
+            )
+        else:
+            body.append(
+                f"{subject} is estimated to be wrong on between {percent(span[0])} "
+                f"and {percent(span[1])} of its windows, {drawn}."
+            )
+    else:
+        body.append(
+            f"{subject} is estimated to be wrong on {percent(rate)} of its windows, "
+            f"{drawn}."
+        )
+    if part is not None:
+        body.append(
+            f"This is the rate of {part} alone, one part of a map checked in parts."
+        )
     for entry in intervals:
         which = (
             "valid at every sample size"

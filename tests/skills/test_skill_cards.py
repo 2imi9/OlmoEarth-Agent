@@ -66,7 +66,10 @@ def test_the_tests_a_card_names_exist(skill: SkillSpec) -> None:
         assert (REPO / path).exists(), path
 
 
-def test_cards_and_packages_are_resources_with_their_own_text() -> None:
+def test_cards_and_packages_are_resources_with_their_own_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OLMOEARTH_SKILLS_DIR", raising=False)
     resources = {r.uri: r for r in skill_resources()}
     for skill in SKILLS:
         assert f"skill://{skill.name}/skill-card.md" in resources

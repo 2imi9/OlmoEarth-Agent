@@ -59,7 +59,12 @@ from olmoearth_agent.studio.client import (
     StudioClient,
     StudioOutcomeUnknown,
 )
-from olmoearth_agent.tools.annotations import EFFECTS
+from olmoearth_agent.tools.annotations import (
+    CONFIRM_ARGUMENT,
+    CONFIRMS,
+    EFFECTS,
+    confirmation_refusal,
+)
 from olmoearth_agent.tools.validate import schema_summary, validate_arguments
 
 if TYPE_CHECKING:
@@ -485,6 +490,25 @@ class ToolRegistry:
             # remembered from an earlier conversation): run it, and send its
             # group's specs from the next turn on.
             loaded.add(group)
+        what = CONFIRMS.get(call.name)
+        declared = (tool.spec.parameters or {}).get("properties") or {}
+        if (
+            what is not None
+            and CONFIRM_ARGUMENT in declared
+            and call.arguments.get(CONFIRM_ARGUMENT) is not True
+        ):
+            # A Studio write without the user's yes, the argument left out
+            # included: refused before the schema check, whose hint ("fix the
+            # arguments and call again") would send the model straight back
+            # with the argument set and no question asked.
+            return {
+                "ok": False,
+                "error": confirmation_refusal(what),
+                "code": "REFUSED",
+                "retryable": False,
+                "tool": call.name,
+                "hint": "Ask the user first; nothing was sent to Studio.",
+            }
         if RAW_ARGUMENTS in call.arguments:
             # The client could not decode the model's arguments as one JSON
             # object (llm.client.decode_tool_arguments): run on its defaults,

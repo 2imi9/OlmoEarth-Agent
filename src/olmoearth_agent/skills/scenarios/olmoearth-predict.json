@@ -4,7 +4,7 @@
   "cases": [
     {
       "id": "run-a-model-after-the-users-yes",
-      "request": "Run the flood model m1 over area a1 in project p1 for 2024.",
+      "request": "Run the flood model m1 over area a1 in project p1 for 2024. Yes, start it now on my credit.",
       "tools": [
         "olmoearth_search_predictions",
         "olmoearth_submit_prediction",

@@ -23,6 +23,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OLMOEARTH_OUTPUT_ROOT", str(out))
     monkeypatch.delenv(auth.KEY_ENV, raising=False)
     monkeypatch.setenv(auth.KEY_FILE_ENV, str(tmp_path / "cfg" / "studio.env"))
+    monkeypatch.delenv("OLMOEARTH_SKILLS_DIR", raising=False)
 
 
 @pytest.mark.asyncio

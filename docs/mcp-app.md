@@ -141,8 +141,9 @@ check, picked class by class. To check another part, ask Claude to open the Chec
 rule you used and the numbers behind the card. **Export the labels** writes your answers next to the sheet as a CSV
 file and a GeoJSON file (each square's outline, or its centre point where the map's grid cannot be read) and shows
 where they are, with **Copy path** for each file. Beside them it hands over a short record of the result,
-`<sheet>_finding.md`: how often the map is wrong and its ranges, the design and its seed, the files it rests on and
-the tools' versions, with a fingerprint that shows if the record was changed. It holds no place. The export is refused
+`<sheet>_finding.md`: how often the map (or the part checked) is estimated to be wrong and its ranges, the design
+and its seed, the files it rests on and the tools' versions, with a fingerprint of its text so an accidental change
+shows. It holds no place. The export is refused
 once the sheet's answers changed after its result.
 
 **What it means.** The rate holds for that part only. Under it the card says what the map was compared with:

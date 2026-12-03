@@ -80,10 +80,36 @@ async def test_studio_writes_are_not_read_only(monkeypatch: pytest.MonkeyPatch) 
 async def test_only_forgetting_tools_are_destructive(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Nothing in Studio is ever removed: the only destructive tools forget local state."""
+    """Nothing in Studio is ever removed: the only destructive tools forget or
+    replace what the user had on this computer (the key, the task, kept copies
+    and a saved yes, a sheet's answers)."""
     tools = await _tools(monkeypatch)
     destructive = {
         name for name, tool in tools.items() if tool.annotations.destructiveHint
     }
-    assert destructive == {"olmoearth_app_sign_out", "olmoearth_new_task"}
+    assert destructive == {
+        "olmoearth_app_sign_out",
+        "olmoearth_new_task",
+        "olmoearth_app_setting",
+        "olmoearth_app_save_labels",
+        "olmoearth_app_imagery",
+    }
     assert all(not EFFECTS[name].open_world for name in destructive)
+
+
+def test_tools_that_write_a_file_or_reach_studio_say_so() -> None:
+    """The cases a review found mislabelled: each writes a file (the sheet's
+    labels, a figure, a zone, the evidence, a CSV) or asks Studio for the
+    account, so none may be marked read-only, or local, by mistake again."""
+    for name in (
+        "olmoearth_estimate_map_error",
+        "olmoearth_certify_zone",
+        "olmoearth_compare_review",
+        "olmoearth_app_review_csv",
+        "olmoearth_label_sheet",
+        "olmoearth_app_sheet",
+        "olmoearth_app_window_link",
+    ):
+        assert EFFECTS[name].read_only is False, name
+    for name in ("olmoearth_sign_in", "olmoearth_app_status", "olmoearth_start"):
+        assert EFFECTS[name].open_world is True, name

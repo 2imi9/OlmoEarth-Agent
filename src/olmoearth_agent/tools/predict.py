@@ -25,6 +25,7 @@ from olmoearth_agent.studio.client import StudioAccessError
 from olmoearth_agent.tools import statistical_rules as rules
 from olmoearth_agent.tools.annotations import (
     CONFIRM_ARGUMENT,
+    CONFIRMS,
     confirm_property,
     require_confirmation,
 )
@@ -116,9 +117,7 @@ async def _search_predictions(args: dict[str, Any], ctx: ToolContext) -> dict[st
 
 
 #: What olmoearth_submit_prediction writes, as its confirmation names it.
-SUBMIT_WHAT = (
-    "running this model over this area and these dates on the account's credit"
-)
+SUBMIT_WHAT = CONFIRMS["olmoearth_submit_prediction"]
 
 
 async def _submit_prediction(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

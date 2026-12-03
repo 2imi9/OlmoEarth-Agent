@@ -127,9 +127,11 @@ async def test_a_studio_write_without_the_users_yes_sends_nothing(
         )
     for out in (made, run):
         assert out["ok"] is False
-        assert out["code"] in {"REFUSED", "INVALID_ARGUMENTS"}
+        # Left out or mistyped too: the refusal that says to ask the user, not
+        # the schema check's "fix the arguments and call again".
+        assert out["code"] == "REFUSED"
         assert out["retryable"] is False
-        assert "user_confirmed" in out["error"]
+        assert "wait for their yes" in out["error"]
     assert httpx_mock.get_requests() == []
 
 

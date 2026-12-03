@@ -3,10 +3,9 @@
   "skill": "olmoearth-review-set",
   "cases": [
     {
-      "id": "how-wrong-from-a-sample",
-      "request": "How wrong is my Studio map (result r1)? I can label 100 squares.",
+      "id": "how-wrong-from-a-sample-no-panels",
+      "request": "How wrong is my Studio map (result r1)? I can label 100 squares. (A client without panels: no Check card.)",
       "tools": [
-        "olmoearth_check_map",
         "olmoearth_plan_label_sample",
         "olmoearth_label_sheet",
         "olmoearth_estimate_map_error",

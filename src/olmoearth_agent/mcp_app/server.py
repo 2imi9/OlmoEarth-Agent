@@ -3150,15 +3150,39 @@ def _export_offer(
     return labels_export.offer(graded_path)
 
 
+def _finding_part(path: str | None, unit: Any) -> str | None:
+    """The part of its map a graded sheet is, as the result card names it
+    (:func:`_estimate_result`): ``None`` for a whole map, points over a whole
+    result, or a sheet whose part is unknown."""
+    if path is None or unit == sheet.UNIT_POINT:
+        return None
+    try:
+        ctx = check.sheet_context(path)
+    except Exception:  # noqa: BLE001 - unknown: no part named
+        return None
+    if not ctx or ctx.get("parts_known") is False:
+        return None
+    n_parts = _count(ctx.get("n_parts"))
+    part = ctx.get("part")
+    if n_parts is None or n_parts < 2 or not isinstance(part, str) or not part:
+        return None
+    return part
+
+
 def _write_finding_safe(
-    path: str | None, result: Any, graded: tuple[str, dict[str, Any]] | None
+    path: str | None,
+    result: Any,
+    graded: tuple[str, dict[str, Any]] | None,
+    part: str | None = None,
 ) -> None:
     """Write the graded sheet's finding (``labels_export.write_finding``);
     a failure is logged by name only and changes nothing else."""
     if path is None or not isinstance(result, dict):
         return
     try:
-        labels_export.write_finding(path, result, graded[0] if graded else None)
+        labels_export.write_finding(
+            path, result, graded[0] if graded else None, part=part
+        )
     except Exception as exc:  # noqa: BLE001 - bookkeeping must not fail the estimate
         logger.warning("a sheet's finding was not written (%s)", type(exc).__name__)
 
@@ -4796,6 +4820,7 @@ class AppServer:
         # A plan's sheet is read once: for the seen note and the figure's hold.
         progress = await _plan_progress(envelope)
         estimate: dict[str, Any] | None = None
+        graded: tuple[str, dict[str, Any]] | None = None
         unit = sheet.UNIT_SQUARE
         design: dict[str, Any] | None = None
         press: str | None = None
@@ -4863,7 +4888,18 @@ class AppServer:
             view["export"] = export
             # The result as a finding beside the sheet, handed over with the
             # export (labels_export.write_finding); bookkeeping never fails it.
-            await asyncio.to_thread(_write_finding_safe, graded_path, inner, graded)
+            # Only a one-map result the card states: none for a two-map
+            # grading (no estimate card) or a withdrawn result.
+            if estimate is not None and not (estimate.get("view") or {}).get(
+                "withdrawn"
+            ):
+                await asyncio.to_thread(
+                    _write_finding_safe,
+                    graded_path,
+                    inner,
+                    graded,
+                    _finding_part(graded_path, unit),
+                )
         block = view.get("review")
         pictured = views and isinstance(block, dict) and block.get("pictures") is True
         if pictured:
