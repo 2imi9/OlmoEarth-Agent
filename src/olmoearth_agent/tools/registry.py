@@ -495,12 +495,15 @@ class ToolRegistry:
         if (
             what is not None
             and CONFIRM_ARGUMENT in declared
+            and RAW_ARGUMENTS not in call.arguments
             and call.arguments.get(CONFIRM_ARGUMENT) is not True
         ):
             # A Studio write without the user's yes, the argument left out
             # included: refused before the schema check, whose hint ("fix the
             # arguments and call again") would send the model straight back
-            # with the argument set and no question asked.
+            # with the argument set and no question asked. Arguments the
+            # client could not decode are left to the resend below: the yes
+            # may be in them.
             return {
                 "ok": False,
                 "error": confirmation_refusal(what),

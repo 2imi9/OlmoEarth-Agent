@@ -73,13 +73,16 @@ def render_finding(
     version: str | None = None,
     created_at: datetime | None = None,
     part: str | None = None,
+    part_hedge: str | None = None,
 ) -> str:
     """The finding of one ok estimate (``result``: the estimate tool's result).
 
     ``design`` is the plan's design (its ``population.source`` names the
     result sampled); ``sheet_name`` the sheet's file name; ``version`` the
     sheet version graded; ``part`` the part of its map the sheet is, as the
-    result card names it, or ``None`` for a whole map.
+    result card names it, or ``None`` for a whole map; ``part_hedge`` the
+    card's sentence when which part it is cannot be told (the record then
+    says so too, and ``part_known: false``).
 
     With windows that could not be judged the estimate gives no single rate
     but a range (``estimate_range``: every one counted right, then wrong),
@@ -136,6 +139,7 @@ def render_finding(
         ("n_labelled", n),
         ("n_unjudged", unjudged),
         ("part", part),
+        ("part_known", False if part is None and part_hedge else None),
         ("error_rate", rate),
         ("error_rate_range", span if ranged else None),
     ]
@@ -184,6 +188,8 @@ def render_finding(
         body.append(
             f"This is the rate of {part} alone, one part of a map checked in parts."
         )
+    elif part_hedge:
+        body.append(part_hedge)
     for entry in intervals:
         which = (
             "valid at every sample size"

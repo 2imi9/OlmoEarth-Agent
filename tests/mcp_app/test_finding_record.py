@@ -121,21 +121,47 @@ async def test_a_withdrawn_result_writes_no_finding(
 
 
 @pytest.mark.asyncio
-async def test_a_stated_result_writes_its_finding_with_its_part(
+async def test_a_stated_result_writes_its_finding(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        server.check,
-        "sheet_context",
-        lambda p: {"part": "West part", "n_parts": 2, "parts_known": True},
-    )
     writes = await _call(
         root, monkeypatch, _inner(), estimate={"view": {}, "say_first": [], "notes": []}
     )
     assert len(writes) == 1
-    path, result, _graded, part = writes[0]
+    path, result, _graded, unit = writes[0]
     assert path.endswith("west_to_label.csv") and result["n_labelled"] == 80
-    assert part == "West part"
+    assert unit == sheet.UNIT_SQUARE
+
+
+def test_the_part_is_read_as_the_card_reads_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A named part; a whole map; a part that cannot be told (the card's hedge)."""
+    contexts: list[Any] = [
+        {"part": "West part", "n_parts": 2, "parts_known": True},
+        {"part": "Whole", "n_parts": 1, "parts_known": True},
+        None,
+        {"part": "West part", "n_parts": 2, "parts_known": False},
+    ]
+    monkeypatch.setattr(server.check, "sheet_context", lambda p: contexts.pop(0))
+    sq = sheet.UNIT_SQUARE
+    assert server._finding_part("w_to_label.csv", sq) == ("West part", True)
+    assert server._finding_part("w_to_label.csv", sq) == (None, True)
+    assert server._finding_part("w_to_label.csv", sq) == (None, False)
+    assert server._finding_part("w_to_label.csv", sq) == (None, False)
+    assert server._finding_part("w_to_label.csv", sheet.UNIT_POINT) == (None, True)
+
+
+def test_an_unknown_part_keeps_the_cards_hedge() -> None:
+    text = finding.render_finding(
+        _inner(),
+        None,
+        sheet_name="w_to_label.csv",
+        part_hedge=server.SAY_PART_HEDGE,
+    )
+    assert server.SAY_PART_HEDGE in text
+    assert "part_known: false" in text
+    assert finding.verify(text)
 
 
 def test_a_part_is_named_and_a_whole_map_is_not() -> None:

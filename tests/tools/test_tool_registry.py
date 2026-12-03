@@ -480,3 +480,26 @@ async def test_a_replayed_failure_keeps_its_code() -> None:
     )
     envelope = await _fail_with(lost, "olmoearth_create_project")
     assert (envelope["code"], envelope["retryable"]) == ("OUTCOME_UNKNOWN", False)
+
+
+@pytest.mark.asyncio
+async def test_undecodable_arguments_to_a_studio_write_are_asked_again_not_refused() -> (
+    None
+):
+    """The yes may be in arguments the client could not decode: resend, not ask."""
+    from olmoearth_agent.llm.types import RAW_ARGUMENTS
+    from olmoearth_agent.tools.studio import build_studio_tools
+
+    registry = ToolRegistry()
+    for tool in build_studio_tools():
+        registry.register(tool)
+    out = await registry.dispatch(
+        ToolCall(
+            id="c1",
+            name="olmoearth_create_project",
+            arguments={RAW_ARGUMENTS: '{"name": "f", "user_confirmed": tru'},
+        ),
+        ctx=ToolContext(studio=None, state=None),  # type: ignore[arg-type]
+    )
+    assert out["code"] == "INVALID_ARGUMENTS"
+    assert "complete JSON object" in out["error"]

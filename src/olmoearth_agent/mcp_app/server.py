@@ -3150,38 +3150,48 @@ def _export_offer(
     return labels_export.offer(graded_path)
 
 
-def _finding_part(path: str | None, unit: Any) -> str | None:
+def _finding_part(path: str | None, unit: Any) -> tuple[str | None, bool]:
     """The part of its map a graded sheet is, as the result card names it
-    (:func:`_estimate_result`): ``None`` for a whole map, points over a whole
-    result, or a sheet whose part is unknown."""
-    if path is None or unit == sheet.UNIT_POINT:
-        return None
+    (:func:`_estimate_result`): ``(part, known)``. ``(None, True)`` for a
+    whole map or points over a whole result; ``(None, False)`` when which
+    part it is cannot be told (no Check card's record, or one that keeps no
+    list of the map's files), where the card adds :data:`SAY_PART_HEDGE`."""
+    if unit == sheet.UNIT_POINT:
+        return None, True
+    if path is None:
+        return None, False
     try:
         ctx = check.sheet_context(path)
-    except Exception:  # noqa: BLE001 - unknown: no part named
-        return None
+    except Exception:  # noqa: BLE001 - unknown: the hedge, no part named
+        return None, False
     if not ctx or ctx.get("parts_known") is False:
-        return None
+        return None, False
     n_parts = _count(ctx.get("n_parts"))
     part = ctx.get("part")
     if n_parts is None or n_parts < 2 or not isinstance(part, str) or not part:
-        return None
-    return part
+        return None, True
+    return part, True
 
 
 def _write_finding_safe(
     path: str | None,
     result: Any,
     graded: tuple[str, dict[str, Any]] | None,
-    part: str | None = None,
+    unit: Any = None,
 ) -> None:
-    """Write the graded sheet's finding (``labels_export.write_finding``);
-    a failure is logged by name only and changes nothing else."""
+    """Write the graded sheet's finding (``labels_export.write_finding``),
+    its part as the card names it (:func:`_finding_part`); a failure is
+    logged by name only and changes nothing else."""
     if path is None or not isinstance(result, dict):
         return
     try:
+        part, known = _finding_part(path, unit)
         labels_export.write_finding(
-            path, result, graded[0] if graded else None, part=part
+            path,
+            result,
+            graded[0] if graded else None,
+            part=part,
+            part_hedge=None if known else SAY_PART_HEDGE,
         )
     except Exception as exc:  # noqa: BLE001 - bookkeeping must not fail the estimate
         logger.warning("a sheet's finding was not written (%s)", type(exc).__name__)
@@ -4898,7 +4908,7 @@ class AppServer:
                     graded_path,
                     inner,
                     graded,
-                    _finding_part(graded_path, unit),
+                    unit,
                 )
         block = view.get("review")
         pictured = views and isinstance(block, dict) and block.get("pictures") is True

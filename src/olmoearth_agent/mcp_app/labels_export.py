@@ -601,19 +601,26 @@ def write_finding(
     version: str | None,
     *,
     part: str | None = None,
+    part_hedge: str | None = None,
 ) -> Path:
     """Write the graded sheet's finding beside it (:mod:`.finding`), whole, 0600.
 
     ``result`` is the ok estimate's result, ``version`` the sheet version it
     graded and ``part`` the part of its map the sheet is, as the result card
-    names it (``None`` for a whole map). The sheet is checked as every sheet
+    names it (``None`` for a whole map), and ``part_hedge`` the card's
+    sentence when which part it is cannot be told. The sheet is checked as every sheet
     tool checks it (``sheet.resolve_sheet``). Returns the record's path.
     """
     real = sheet.resolve_sheet(labels_csv_path)
     design = sheet.design_of(real)[1]
     path = finding.finding_path(real, sheet.SHEET_SUFFIX)
     text = finding.render_finding(
-        result, design, sheet_name=real.name, version=version, part=part
+        result,
+        design,
+        sheet_name=real.name,
+        version=version,
+        part=part,
+        part_hedge=part_hedge,
     )
     _write_text(path, text)
     return path
